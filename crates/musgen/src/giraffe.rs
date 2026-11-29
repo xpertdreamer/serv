@@ -1,14 +1,14 @@
 // graph implementation is here
 
-pub type Weight = u32;
+pub type Weight = f32;
 
 pub struct Edge {
-    pub to: usize
+    pub to: usize,
+    pub weight: Weight
 }
 
 pub struct Node<E> {
     pub edges: Vec<Edge>,
-    pub weight: Weight,
     pub data: E
 }
 
@@ -29,16 +29,15 @@ impl<E> Graph<E> {
     pub fn push(&mut self, w: Weight, d: E) -> usize {
         self.nodes.push(Node {
             edges: Vec::new(),
-            weight: w,
             data: d,
         });
         self.nodes.len() - 1
     }
 
-    pub fn set_edge(&mut self, from: usize, to: usize) {
+    pub fn set_edge(&mut self, from: usize, to: usize, w: Weight) {
         assert!(from < self.nodes.len());
         assert!(to < self.nodes.len());
-        self.nodes[from].edges.push(Edge {to});
+        self.nodes[from].edges.push(Edge {to, weight: w});
     }
 
     pub fn clear(&mut self) {
