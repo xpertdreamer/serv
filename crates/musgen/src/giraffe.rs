@@ -1,19 +1,19 @@
 // graph implementation is here
 
-type Weight = u32;
-type Edge = usize;
+pub type Weight = u32;
+pub type Edge = usize;
 
-struct Node {
+pub struct Node<E> {
     edges: Vec<Edge>,
     weight: Weight,
-    data: u32
+    data: E
 }
 
-pub struct Graph {
-    nodes: Vec<Node>
+pub struct Graph<E> {
+    nodes: Vec<Node<E>>
 }
 
-impl Graph {
+impl<E> Graph<E> {
     // implementation
     pub fn new() -> Self {
         Self { nodes: Vec::new() }
@@ -21,7 +21,7 @@ impl Graph {
 
     // TODO: height (len)
 
-    pub fn push(&mut self, w: Weight, d: u32) -> usize {
+    pub fn push(&mut self, w: Weight, d: E) -> usize {
         self.nodes.push(Node {
             edges: Vec::new(),
             weight: w,
