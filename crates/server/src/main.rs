@@ -5,6 +5,9 @@ use std::net::TcpListener;
 use std::io::{Error, ErrorKind};
 
 use std::net::SocketAddr;
+use musgen::common::event::Chord;
+use musgen::common::note::Note;
+use musgen::synth::synth_chord;
 use socket2::{Domain, Protocol, Socket, Type};
 
 use shell::sshell::*;
@@ -29,13 +32,17 @@ fn help_handler() -> String {
 }
 
 fn wave_handler() -> Vec<f32> {
-    (0..882_000).map(|i| {
-        let p = (i as f32 / 44_100.0) * std::f32::consts::TAU * 261.0;
-        let p2 = (i as f32 / 44_100.0) * std::f32::consts::TAU * 329.0;
-        let p3 = (i as f32 / 44_100.0) * std::f32::consts::TAU * 391.0;
-
-        (p.sin() + p2.sin() + p3.sin()) / 3.0
-    }).collect()
+    synth_chord(
+        &Chord {
+            notes: vec![
+                Note::new(60), // C
+                Note::new(64), // E
+                Note::new(67), // G
+            ],
+            duration: 2.0,
+        },
+        0.5,
+    )
 }
 
 fn main() -> std::io::Result<()> {
