@@ -1,7 +1,7 @@
 use std::{io::{self, ErrorKind, Write}, net::TcpStream, num::NonZero};
 use common::protocol::*;
 use common::util::*;
-use rodio::{DeviceSinkBuilder, Player, buffer::SamplesBuffer, cpal::SAMPLE_RATE_CD};
+use rodio::{DeviceSinkBuilder, Player, buffer::SamplesBuffer, MixerDeviceSink, cpal::SAMPLE_RATE_CD};
 use crate::base::*;
 
 pub fn get_input() -> Result<Option<String>, InputError>  {
@@ -32,14 +32,20 @@ pub fn get_input() -> Result<Option<String>, InputError>  {
 pub struct ClientShell {
     prompt: String,
     stream: TcpStream,
-    sm_player: Player
+    _sink: MixerDeviceSink,
+    sm_player: Player,
 }
 
 impl ClientShell {
     pub fn create(stream: TcpStream) -> Self {
         let sink = DeviceSinkBuilder::open_default_sink()
             .expect("default audio stream failed");
-        Self { prompt: DEFAULT_PROMPT.into(), stream: stream, sm_player: Player::connect_new(sink.mixer())}
+        Self {
+            prompt: DEFAULT_PROMPT.into(),
+            stream: stream,
+            sm_player: Player::connect_new(sink.mixer()),
+            _sink: sink
+        }
     }
 
     pub fn change_prompt(&mut self, prompt: impl Into<String>) {
@@ -56,6 +62,7 @@ impl ClientShell {
             NonZero::new(SAMPLE_RATE_CD).unwrap(),
             vec);
         self.sm_player.append(source);
+        self.sm_player.play();
         // player.sleep_until_end();
     }
 
