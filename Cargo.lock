@@ -407,6 +407,7 @@ name = "musgen"
 version = "0.1.0"
 dependencies = [
  "common",
+ "rand",
 ]
 
 [[package]]
@@ -783,6 +784,8 @@ name = "server"
 version = "0.1.0"
 dependencies = [
  "common",
+ "musgen",
+ "rand",
  "shell",
  "socket2",
 ]

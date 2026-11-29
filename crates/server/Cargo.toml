@@ -7,3 +7,5 @@ edition = "2024"
 socket2 = "0.5"
 shell = { path = "../shell" }
 common = { path = "../common" }
+musgen = { path = "../musgen"  }
+rand = "0.10.4"
