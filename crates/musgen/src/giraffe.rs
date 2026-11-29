@@ -1,4 +1,5 @@
 // graph implementation is here
+#![allow(unused)]
 
 use rand::{Rng, seq::IndexedRandom};
 
@@ -28,7 +29,7 @@ impl<E> Graph<E> {
         self.nodes.len()
     }
 
-    pub fn push(&mut self, w: Weight, d: E) -> usize {
+    pub fn push(&mut self, d: E) -> usize {
         self.nodes.push(Node {
             edges: Vec::new(),
             data: d,
@@ -55,5 +56,50 @@ impl<E> Graph<E> {
         self.nodes[current].edges.choose_weighted(rng, |e| e.weight)
                                  .map(|e| e.to)
                                 .unwrap_or(current)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rand::{SeedableRng, rngs::StdRng};
+
+    use super::*;
+
+    #[test]
+    fn test_picking_1() {
+        let mut g = Graph::<i32>::new();
+        let mut rng = StdRng::seed_from_u64(42);
+
+        let root = g.push(1);
+        let left = g.push(1);
+        let right = g.push(0);
+
+        g.set_edge(root, left, 1.0);
+        g.set_edge(root, right, 0.6);
+
+        let result = g.pick(root, &mut rng);
+
+        assert!(left == 1);
+        assert!(right == 2);
+        assert!(result == left);
+    }
+
+    #[test]
+    fn test_picking_2() {
+        let mut g = Graph::<i32>::new();
+        let mut rng = StdRng::seed_from_u64(42);
+
+        let root = g.push(1);
+        let left = g.push(1);
+        let right = g.push(0);
+
+        g.set_edge(root, left, 0.6);
+        g.set_edge(root, right, 0.3);
+
+        let result = g.pick(root, &mut rng);
+
+        assert!(left == 1);
+        assert!(right == 2);
+        println!("{result}")
     }
 }
