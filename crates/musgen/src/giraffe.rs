@@ -100,6 +100,34 @@ mod tests {
 
         assert!(left == 1);
         assert!(right == 2);
-        println!("{result}")
+        println!("result={result}")
+    }
+
+    #[test]
+    fn test_picking_distr() {
+        let mut g = Graph::<i32>::new();
+        let mut rng = StdRng::seed_from_u64(rand::random_range(0..=100));
+
+        let root = g.push(2);
+        let left = g.push(3);
+        let right = g.push(5);
+
+        g.set_edge(root, left, 1.0);
+        g.set_edge(root, right, 0.6);
+
+        let mut left_count = 0;
+        let mut right_count = 0;
+
+        for _ in 0..1000 {
+            match g.pick(root, &mut rng) {
+                n if n == left => left_count += 1,
+                n if n == right => right_count += 1,
+                _ => panic!("unexpected behaviour"),
+            }
+        }
+
+        println!("left: {}, right: {}", left_count, right_count);
+        assert!(left_count > 550 && left_count < 700);
+        assert!(right_count > 300 && right_count < 450);
     }
 }
