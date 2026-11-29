@@ -1,5 +1,7 @@
 // graph implementation is here
 
+use rand::{Rng, seq::IndexedRandom};
+
 pub type Weight = f32;
 
 pub struct Edge {
@@ -46,5 +48,12 @@ impl<E> Graph<E> {
 
     pub fn get(&self, index: usize) -> &Node<E> {
         &self.nodes[index]
+    }
+
+    pub fn pick(&self, current: usize, rng: &mut impl Rng) -> usize {
+        assert!(current < self.nodes.len());
+        self.nodes[current].edges.choose_weighted(rng, |e| e.weight)
+                                 .map(|e| e.to)
+                                .unwrap_or(current)
     }
 }
