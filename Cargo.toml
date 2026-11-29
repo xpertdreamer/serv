@@ -4,5 +4,5 @@ members = [
     "crates/common",
     "crates/shell",
     "crates/server",
-    "crates/client",
+    "crates/client", "crates/musgen",
 ]
