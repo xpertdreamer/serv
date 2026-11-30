@@ -6,3 +6,6 @@ clean: clear.sh
 
 run: run.sh
 	@./run.sh
+
+clean_target:
+	@rm -rf target/
