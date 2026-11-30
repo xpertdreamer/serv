@@ -1,5 +1,6 @@
 use std::{fmt::Write, io::{Read, Write as IoWrite}, net::TcpStream, num::ParseFloatError};
 
+
 const SEPARATOR: char = '|';
 const SPACE: char = ' ';
 
@@ -72,8 +73,18 @@ pub struct Message {
     kind: RspKind,
     body_len: usize,
     pub body: String,
-    // mode: Mode,
-    // root: ?
+    mode: Mode,
+    root: u8,
+}
+
+
+fn parse_single_char<T: TryFrom<char>>(s: &str) -> Option<T> {
+    let mut chars = s.chars();
+    let ch = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    T::try_from(ch).ok()
 }
 
 impl Message {
@@ -82,13 +93,12 @@ impl Message {
     }
 
     pub fn build(&self) -> String {
-//          format!("{}{}{}{}{}{}{}{}{}",
-              format!("{}{}{}{}{}",
+          format!("{}{}{}{}{}{}{}{}{}",
                 char::from(self.kind),
-//                SEPARATOR,
-//                self.mode,
-//                SEPARATOR,
-//                self.root,
+                SEPARATOR,
+                char::from(self.mode),
+                SEPARATOR,
+                self.root,
                 SEPARATOR,
                 self.body_len,
                 SEPARATOR,
@@ -96,27 +106,23 @@ impl Message {
     }
 
     pub fn parse(raw: &str) -> Option<Self> {
-        let mut chars = raw.chars();
-        let first = chars.next()?;
-        let kind = RspKind::try_from(first).ok()?;
-
-        if chars.next()? != SEPARATOR {
-            return None;
-        }
-
-        let rest = chars.as_str();
-        let (len, body) = rest.split_once(SEPARATOR)?;
-        // let (len, body, mode, root) = rest.;
-        let body_len = len.parse::<usize>().ok()?;
+        let mut parts = raw.splitn(5, SEPARATOR);
+        let kind = parse_single_char(parts.next()?)?;
+        let mode = parse_single_char(parts.next()?)?;
+        let root = parts.next()?.parse::<u8>().ok()?;
+        let body_len = parts.next()?.parse::<usize>().ok()?;
+        let body = parts.next()?;
         let expected = match kind {
             RspKind::Text => body.len(),
             RspKind::VecFloat => body.split(SPACE).filter(|t| !t.is_empty()).count(),
         };
-        if body_len == expected {
-            Some (Self { kind, body_len, body: body.to_string() })
-        } else {
-            None
-        }
+        (body_len == expected).then(|| Self {
+            kind,
+            body_len,
+            body: body.to_string(),
+            mode,
+            root,
+        })
     }
 
     pub fn with_text(t: impl Into<String>) -> Self {
@@ -125,10 +131,12 @@ impl Message {
             kind: RspKind::Text,
             body_len: body.len(),
             body: body,
+            mode: Mode::default(),
+            root: 0
         }
     }
 
-    pub fn with_vec(vector: &[f32]) -> Self {
+    pub fn with_vec(vector: &[f32], mode: Mode, root: u8) -> Self {
         let mut s = String::with_capacity(vector.len() * 12);
         for (i, x) in vector.iter().enumerate() {
             if i != 0 {
@@ -139,7 +147,9 @@ impl Message {
         Self {
             kind: RspKind::VecFloat,
             body_len: vector.len(),
-            body: s
+            body: s,
+            mode,
+            root
         }
     }
 
