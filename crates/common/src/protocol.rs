@@ -3,6 +3,39 @@ use std::{fmt::Write, io::{Read, Write as IoWrite}, net::TcpStream, num::ParseFl
 const SEPARATOR: char = '|';
 const SPACE: char = ' ';
 
+
+#[derive(Default, Copy, Clone)]
+pub enum Mode {
+    #[default] Major,
+    Minor,
+}
+
+impl From<Mode> for char {
+    fn from(mode: Mode) -> Self {
+        match mode {
+            Mode::Major => 'J',
+            Mode::Minor => 'N',
+        }
+    }
+}
+
+impl TryFrom<char> for Mode {
+    type Error = ();
+
+    fn try_from(c: char) -> Result<Self, Self::Error> {
+        match c {
+            'J' => Ok(Mode::Major),
+            'N' => Ok(Mode::Minor),
+            _ => Err(()),
+        }
+    }
+}
+
+pub fn is_mode(c: char) -> bool {
+    Mode::try_from(c).is_ok()
+}
+
+
 #[derive(Default, Copy, Clone)]
 pub enum RspKind {
     #[default] Text,
@@ -39,6 +72,8 @@ pub struct Message {
     kind: RspKind,
     body_len: usize,
     pub body: String,
+    // mode: Mode,
+    // root: ?
 }
 
 impl Message {
@@ -47,8 +82,13 @@ impl Message {
     }
 
     pub fn build(&self) -> String {
-        format!("{}{}{}{}{}",
+//          format!("{}{}{}{}{}{}{}{}{}",
+              format!("{}{}{}{}{}",
                 char::from(self.kind),
+//                SEPARATOR,
+//                self.mode,
+//                SEPARATOR,
+//                self.root,
                 SEPARATOR,
                 self.body_len,
                 SEPARATOR,
@@ -66,6 +106,7 @@ impl Message {
 
         let rest = chars.as_str();
         let (len, body) = rest.split_once(SEPARATOR)?;
+        // let (len, body, mode, root) = rest.;
         let body_len = len.parse::<usize>().ok()?;
         let expected = match kind {
             RspKind::Text => body.len(),
