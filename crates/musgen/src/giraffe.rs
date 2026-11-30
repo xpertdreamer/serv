@@ -51,6 +51,7 @@ impl<E> Graph<E> {
         &self.nodes[index]
     }
 
+    // pick one child-node based on weight
     pub fn pick(&self, current: usize, rng: &mut impl Rng) -> usize {
         assert!(current < self.nodes.len());
         self.nodes[current].edges.choose_weighted(rng, |e| e.weight)

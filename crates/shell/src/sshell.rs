@@ -29,12 +29,14 @@ impl ServerShell {
         Some(Self { stream: stream, commands: cmds, vcommands: vcmds })
     }
 
+    // TODO: accept arguments
     pub fn execute(&mut self, name: impl AsRef<str>) {
         let target = name.as_ref();
 
         let msg = if let Some(c) = self.commands.iter().find(|i| i.name == target) {
             Message::with_text((c.handler)())
         } else if let Some(c) = self.vcommands.iter().find(|i| i.name == target) {
+            //
             Message::with_vec(&(c.handler)())
         } else {
             // TODO: log

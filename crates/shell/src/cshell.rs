@@ -4,6 +4,7 @@ use common::util::*;
 use rodio::{DeviceSinkBuilder, Player, buffer::SamplesBuffer, MixerDeviceSink, cpal::SAMPLE_RATE_CD};
 use crate::base::*;
 
+// TODO: get and send arguments
 pub fn get_input() -> Result<Option<String>, InputError>  {
     let mut buffer = String::new();
 
@@ -54,16 +55,12 @@ impl ClientShell {
 
     fn on_vec(&mut self, vec: Vec<f32>){
         println!("recieved vector with len {}", vec.len());
-        // for v in vec.iter() {
-        //     print!("{} ", v);
-        // }
         let source = SamplesBuffer::new(
             NonZero::new(CHANNELS).unwrap(),
             NonZero::new(SAMPLE_RATE_CD).unwrap(),
             vec);
         self.sm_player.append(source);
         self.sm_player.play();
-        // player.sleep_until_end();
     }
 
     pub fn exchange(&mut self, name: impl Into<String>) {
