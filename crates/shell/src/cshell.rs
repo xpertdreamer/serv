@@ -4,8 +4,12 @@ use common::util::*;
 use rodio::{DeviceSinkBuilder, Player, buffer::SamplesBuffer, MixerDeviceSink, cpal::SAMPLE_RATE_CD};
 use crate::base::*;
 
-// TODO: get and send arguments
-pub fn get_input() -> Result<Option<String>, InputError>  {
+type Args = Option<Vec<String>>;
+
+const EMPTY: usize = 0;
+
+// TODO: send arguments
+pub fn get_input() -> Result<Args, InputError> {
     let mut buffer = String::new();
 
     match io::stdin().read_line(&mut buffer) {
@@ -13,21 +17,18 @@ pub fn get_input() -> Result<Option<String>, InputError>  {
         Err(e) => Err(InputError::IoError(e)),
         Ok(EMPTY) => Ok(None),
         Ok(_) => {
-            if buffer.ends_with('\n') {
-                buffer.pop();
-                if buffer.ends_with('\r') {
-                    buffer.pop();
-                }
-            }
-
-            if buffer.is_empty() {
+            let result: Vec<String> = buffer
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect();
+            if result.is_empty() {
                 return Err(InputError::Empty);
             }
-
-            Ok(Some(buffer))
+            Ok(Some(result))
         }
     }
 }
+
 
 // NOTE: lifetime annotations sucks
 pub struct ClientShell {
@@ -98,7 +99,9 @@ impl ClientShell {
             Err(InputError::IoError(_)) => return false,
             Err(InputError::Empty) => return false,
             Ok(Some(input)) => {
-                self.exchange(input);
+                if let Some(cmd) = input.into_iter().next() {
+                    self.exchange(cmd);
+                }
                 true
             }
         }
