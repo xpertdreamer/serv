@@ -136,7 +136,7 @@ impl Message {
         }
     }
 
-    pub fn with_vec(vector: &[f32], mode: Mode, root: u8) -> Self {
+    pub fn with_vec(vector: &[f32], /*mode: Mode, root: u8*/) -> Self {
         let mut s = String::with_capacity(vector.len() * 12);
         for (i, x) in vector.iter().enumerate() {
             if i != 0 {
@@ -148,8 +148,8 @@ impl Message {
             kind: RspKind::VecFloat,
             body_len: vector.len(),
             body: s,
-            mode,
-            root
+            mode: Mode::Major,
+            root: 0
         }
     }
 
