@@ -2,7 +2,10 @@
 
 cd "$(dirname "$0")"
 
-./build/server >/dev/null 2>&1 &
+# ./build/server >/dev/null 2>&1 &
+mkdir -p logs/
+
+./build/server >> logs/server.log 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
 

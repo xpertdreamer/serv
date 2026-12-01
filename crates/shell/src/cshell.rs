@@ -100,7 +100,7 @@ impl ClientShell {
             Ok(Some(input)) => {
                 let mut iter = input.into_iter();
                 if let Some(cmd) = iter.next() {
-                    self.exchange(cmd, iter.skip(1).collect());
+                    self.exchange(cmd, iter.collect());
                 }
                 true
             }

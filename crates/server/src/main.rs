@@ -1,17 +1,15 @@
 // TODO: logging
 // TODO: ring buffer to accumulate samples, because server can be faster than playback
 
+use std::f32::consts::TAU;
 use std::net::TcpListener;
 use std::io::{Error, ErrorKind};
 
 use std::net::SocketAddr;
-use musgen::common::event::Chord;
-use musgen::common::note::Note;
-use musgen::synth::synth_chord;
 use socket2::{Domain, Protocol, Socket, Type};
 
 use shell::sshell::*;
-use common::{protocol::Message, util::error};
+use common::{protocol::{Message, Mode}, util::error};
 use common::protocol::recv_msg;
 
 const SERVER_ADDRESS: &str = "127.0.0.1:4321";
@@ -31,18 +29,22 @@ fn help_handler() -> String {
     String::from("Help:\n\thelp - show this message\n\twave - recieve wave-like vector")
 }
 
-fn wave_handler() -> Vec<f32> {
-    synth_chord(
-        &Chord {
-            notes: vec![
-                Note::new(60), // C
-                Note::new(64), // E
-                Note::new(67), // G
-            ],
-            duration: 2.0,
-        },
-        0.5,
-    )
+fn wave_handler(args: &[&str]) -> Vec<f32> {
+    eprintln!("DEBUG wave_handler args: {:?}", args);
+    let mut args_iter = args.iter();
+    let (Some(&mode_str), Some(&root_str)) = (args_iter.next(), args_iter.next()) else {
+        return Vec::new();
+    };
+    let (Ok(mode), Ok(root)) = (Mode::try_from(mode_str), root_str.parse::<u8>()) else {
+        return Vec::new();
+    };
+
+    let _ = mode;
+    let _ = root;
+    (0..44_100).map(|i| {
+        let t = i as f32 / 44_100.0f32;
+        0.5 * (TAU * 440.0 * t).sin()
+    }).collect()
 }
 
 fn main() -> std::io::Result<()> {
@@ -75,7 +77,10 @@ fn main() -> std::io::Result<()> {
         if !recv_msg(&mut sock, &mut request) {
             break;
         }
-        shell.execute(request.body);
+        let mut args = Vec::new();
+        args.push(format!("{:?}", request.mode));
+        args.push(request.root.to_string());
+        shell.execute(request.body, args);
     }
 
     Ok(())

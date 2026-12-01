@@ -5,7 +5,7 @@ const SEPARATOR: char = '|';
 const SPACE: char = ' ';
 
 
-#[derive(Default, Copy, Clone)]
+#[derive(Default, Copy, Clone, Debug)]
 pub enum Mode {
     #[default] Major,
     Minor,
@@ -16,6 +16,18 @@ impl From<Mode> for char {
         match mode {
             Mode::Major => 'J',
             Mode::Minor => 'N',
+        }
+    }
+}
+
+impl TryFrom<&str> for Mode {
+    type Error = ();
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        match s {
+            "J" | "Major" => Ok(Mode::Major),
+            "N" | "Minor" => Ok(Mode::Minor),
+            _ => Err(()),
         }
     }
 }
@@ -73,8 +85,8 @@ pub struct Message {
     kind: RspKind,
     body_len: usize,
     pub body: String,
-    mode: Mode,
-    root: u8,
+    pub mode: Mode,
+    pub root: u8,
 }
 
 
