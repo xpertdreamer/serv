@@ -8,7 +8,6 @@ type Args = Option<Vec<String>>;
 
 const EMPTY: usize = 0;
 
-// TODO: send arguments
 pub fn get_input() -> Result<Args, InputError> {
     let mut buffer = String::new();
 
@@ -64,8 +63,8 @@ impl ClientShell {
         self.sm_player.play();
     }
 
-    pub fn exchange(&mut self, name: impl Into<String>) {
-        let request: Message = Message::with_text(name);
+    pub fn exchange(&mut self, name: impl Into<String>, args: Vec<impl Into<String>>) {
+        let request: Message = Message::with_text(name, args);
         if !send_msg(&mut self.stream, &request) {
             eprintln!("{}", error("failed to send data"));
             return;
@@ -99,8 +98,9 @@ impl ClientShell {
             Err(InputError::IoError(_)) => return false,
             Err(InputError::Empty) => return false,
             Ok(Some(input)) => {
-                if let Some(cmd) = input.into_iter().next() {
-                    self.exchange(cmd);
+                let mut iter = input.into_iter();
+                if let Some(cmd) = iter.next() {
+                    self.exchange(cmd, iter.skip(1).collect());
                 }
                 true
             }

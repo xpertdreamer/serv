@@ -125,18 +125,31 @@ impl Message {
         })
     }
 
-    pub fn with_text(t: impl Into<String>) -> Self {
+    pub fn with_text(t: impl Into<String>, args: Vec<impl Into<String>>) -> Self {
         let body = t.into();
+
+        let mut iter = args.into_iter().map(Into::into);
+
+        let mode: char = iter
+            .next()
+            .and_then(|s| s.chars().next())
+            .unwrap_or(' ');
+
+        let root: u8 = iter
+            .next()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0);
+
         Self {
             kind: RspKind::Text,
             body_len: body.len(),
             body: body,
-            mode: Mode::default(),
-            root: 0
+            mode: Mode::try_from(mode).unwrap_or(Mode::Major),
+            root: root
         }
     }
 
-    pub fn with_vec(vector: &[f32], /*mode: Mode, root: u8*/) -> Self {
+    pub fn with_vec(vector: &[f32]) -> Self {
         let mut s = String::with_capacity(vector.len() * 12);
         for (i, x) in vector.iter().enumerate() {
             if i != 0 {

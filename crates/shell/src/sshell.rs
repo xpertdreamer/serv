@@ -34,13 +34,13 @@ impl ServerShell {
         let target = name.as_ref();
 
         let msg = if let Some(c) = self.commands.iter().find(|i| i.name == target) {
-            Message::with_text((c.handler)())
+            Message::with_text((c.handler)(), Vec::<String>::new())
         } else if let Some(c) = self.vcommands.iter().find(|i| i.name == target) {
             //
             Message::with_vec(&(c.handler)())
         } else {
             // TODO: log
-            Message::with_text(format!("{}", error(format!("unknown command [{}]", target))))
+            Message::with_text(format!("{}", error(format!("unknown command [{}]", target))), Vec::<String>::new())
         };
 
         if !send_msg(&mut self.stream, &msg) {
