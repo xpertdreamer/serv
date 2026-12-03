@@ -1,3 +1,11 @@
+## Dependencies
+
+* Rust/Cargo
+* Python 3.14
+* Python libraries:
+  1. PyQt6
+  2. Sounddevice
+
 ## Usage
 
 For now, use two terminals or one of the following methods:
