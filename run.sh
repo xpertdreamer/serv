@@ -10,4 +10,7 @@ SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
 
 sleep 1
-./build/client 127.0.0.1 4321
+# ./build/client 127.0.0.1 4321
+cd client/
+source .venv/bin/activate
+python3 client.py

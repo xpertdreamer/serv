@@ -5,6 +5,7 @@
 * Python libraries:
   1. PyQt6
   2. Sounddevice
+  3. Numpy
 
 ## Usage
 
