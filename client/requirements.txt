@@ -1,0 +1,7 @@
+cffi==2.1.1
+numpy==2.5.5
+pycparser==3.12
+PyQt6==6.12.1
+PyQt6-Qt6==6.12.1
+PyQt6_sip==13.13.1
+sounddevice==0.5.6
