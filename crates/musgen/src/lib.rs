@@ -1,4 +1,5 @@
 mod giraffe;
+mod base;
 pub mod gmmg;
 
 const SAMPLE_RATE: u32 = 44100u32;
