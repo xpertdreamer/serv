@@ -32,7 +32,7 @@ class App(QMainWindow):
         self.send.clicked.connect(self.on_send)
         self.play.clicked.connect(self.on_play)
 
-    def exchange(self, cmd, mode, root):
+    def exchange(self, cmd, mode, root, bpm):
         print("EXCHANGE START", cmd, mode, root, flush=True)
 
         if self.sock is None:
@@ -41,7 +41,7 @@ class App(QMainWindow):
             print("CONNECTED", flush=True)
 
         body = cmd.encode()
-        req = f"T|{mode}|{root}|{len(body)}|".encode() + body
+        req = f"T|{mode}|{root}|{bpm}|{len(body)}|".encode() + body
         self.sock.sendall(len(req).to_bytes(4, "big") + req)
         print("SENT", len(req), flush=True)
 
@@ -53,11 +53,11 @@ class App(QMainWindow):
         raw = self.stream.read(size).decode()
         print("RAW", repr(raw), flush=True)
 
-        parts = raw.split("|", 4)
-        if len(parts) != 5:
+        parts = raw.split("|", 5)
+        if len(parts) != 6:
             raise ValueError(f"Malformed response: {raw[:100]!r}")
 
-        kind, _, _, count, body = parts
+        kind, _, _, _, count, body = parts
         if kind == "T":
             return {"type": "text", "text": body}
 
@@ -71,9 +71,10 @@ class App(QMainWindow):
 
         mode = {"Major": "J", "Minor": "N"}.get(self.mode.currentText(), "J")
         root  = self.root.value()
+        bpm = self.bpm.value()
 
         try:
-            data = self.exchange(self.command.text(), mode, root)
+            data = self.exchange(self.command.text(), mode, root, bpm)
             self.got.emit(data)
         except Exception as e:
             traceback.print_exc()

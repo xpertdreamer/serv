@@ -87,6 +87,7 @@ pub struct Message {
     pub body: String,
     pub mode: Mode,
     pub root: u8,
+    pub bpm: u8,
 }
 
 
@@ -105,12 +106,14 @@ impl Message {
     }
 
     pub fn build(&self) -> String {
-          format!("{}{}{}{}{}{}{}{}{}",
+        format!("{}{}{}{}{}{}{}{}{}{}{}",
                 char::from(self.kind),
                 SEPARATOR,
                 char::from(self.mode),
                 SEPARATOR,
                 self.root,
+                SEPARATOR,
+                self.bpm,
                 SEPARATOR,
                 self.body_len,
                 SEPARATOR,
@@ -118,10 +121,11 @@ impl Message {
     }
 
     pub fn parse(raw: &str) -> Option<Self> {
-        let mut parts = raw.splitn(5, SEPARATOR);
+        let mut parts = raw.splitn(6, SEPARATOR);
         let kind = parse_single_char(parts.next()?)?;
         let mode = parse_single_char(parts.next()?)?;
         let root = parts.next()?.parse::<u8>().ok()?;
+        let bpm = parts.next()?.parse::<u8>().ok()?;
         let body_len = parts.next()?.parse::<usize>().ok()?;
         let body = parts.next()?;
         let expected = match kind {
@@ -134,6 +138,7 @@ impl Message {
             body: body.to_string(),
             mode,
             root,
+            bpm
         })
     }
 
@@ -152,12 +157,18 @@ impl Message {
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(0);
 
+        let bpm: u8 = iter
+            .next()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0);
+
         Self {
             kind: RspKind::Text,
             body_len: body.len(),
             body: body,
             mode: Mode::try_from(mode).unwrap_or(Mode::Major),
-            root: root
+            root: root,
+            bpm: bpm
         }
     }
 
@@ -174,7 +185,8 @@ impl Message {
             body_len: vector.len(),
             body: s,
             mode: Mode::Major,
-            root: 0
+            root: 0,
+            bpm: 0
         }
     }
 
