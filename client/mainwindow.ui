@@ -94,7 +94,12 @@
         <property name="font">
          <font><family>Iosevka</family><pointsize>14</pointsize></font>
         </property>
-        <property name="maximum"><number>255</number></property>
+        <property name="minimum">
+            <number>50</number>
+          </property>
+          <property name="maximum">
+            <number>255</number>
+          </property>
        </widget>
       </item>
      </layout>

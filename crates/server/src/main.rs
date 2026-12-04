@@ -1,11 +1,13 @@
 // TODO: logging
-// TODO: ring buffer to accumulate samples, because server can be faster than playback
 
-use std::f32::consts::TAU;
 use std::net::TcpListener;
 use std::io::{Error, ErrorKind};
 
 use std::net::SocketAddr;
+use std::time::SystemTime;
+use musgen::gmmg::{generate_seq, generate_vec};
+use rand::SeedableRng;
+use rand::rngs::StdRng;
 use socket2::{Domain, Protocol, Socket, Type};
 
 use shell::sshell::*;
@@ -32,19 +34,22 @@ fn help_handler() -> String {
 fn wave_handler(args: &[&str]) -> Vec<f32> {
     eprintln!("DEBUG wave_handler args: {:?}", args);
     let mut args_iter = args.iter();
-    let (Some(&mode_str), Some(&root_str)) = (args_iter.next(), args_iter.next()) else {
+    let (Some(&mode_str), Some(&root_str), Some(&bpm_str)) = (args_iter.next(), args_iter.next(), args_iter.next()) else {
         return Vec::new();
     };
-    let (Ok(mode), Ok(root)) = (Mode::try_from(mode_str), root_str.parse::<u8>()) else {
+    let (Ok(mode), Ok(root), Ok(bpm)) = (Mode::try_from(mode_str), root_str.parse::<u8>(), bpm_str.parse::<u8>()) else {
         return Vec::new();
     };
+    let seed: u64 = SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("Время пошло вспять")
+        .as_secs();
 
-    let _ = mode;
-    let _ = root;
-    (0..44_100).map(|i| {
-        let t = i as f32 / 44_100.0f32;
-        0.5 * (TAU * 440.0 * t).sin()
-    }).collect()
+    let g = musgen::gmmg::build_graph(root, mode, 48, 84, 1.5);
+    let mut rng = StdRng::seed_from_u64(seed);
+    let start = g.find(|&n| n == root).unwrap();
+    let seq = generate_seq(&g, start, 10, &mut rng);
+    generate_vec(&seq, bpm)
 }
 
 fn main() -> std::io::Result<()> {
@@ -80,6 +85,7 @@ fn main() -> std::io::Result<()> {
         let mut args = Vec::new();
         args.push(format!("{:?}", request.mode));
         args.push(request.root.to_string());
+        args.push(request.bpm.to_string());
         shell.execute(request.body, args);
     }
 

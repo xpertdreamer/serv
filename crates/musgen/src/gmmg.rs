@@ -1,5 +1,9 @@
+use std::f32::consts::TAU;
+
 use crate::giraffe::Graph;
 use common::protocol::Mode;
+use rand::{Rng, RngExt};
+use crate::common::Event;
 
 // reference: https://archive.bridgesmathart.org/2000/bridges2000-193.pdf
 // name of the article: Maximally Even Sets by Richard Krantz, Jack Douthett, John Clough
@@ -15,6 +19,54 @@ const fn scale(offset: i32) ->  [i32; 7] {
 
 const MAJOR: [i32; 7] = scale(5);
 const MINOR: [i32; 7] = scale(2);
+const DURATION_PROB: f64 = 0.7;
+const REST_PROB: f64 = 0.112;
+
+pub fn to_freq(pitch: u8) -> f32 {
+    440.0 * 2.0f32.powf((pitch as f32 - 69.0) / 12.0)
+}
+
+fn generate_event(event: &Event, bpm: u8) -> Vec<f32> {
+    let seconds_per_beat = 60.0 / bpm as f32;
+    let duration = event.duration * seconds_per_beat;
+    let samples = (duration * 44_100 as f32) as usize;
+
+    if event.velocity == 0 {
+        let samples = (event.duration * 44_100.0) as usize;
+        return vec![0.0; samples];
+    }
+
+    let freq = to_freq(event.pitch);
+    let amp = event.velocity as f32 / 127.0;
+    let fade_count = (0.005 * 44_100 as f32) as usize;
+    let attack_count = fade_count.min(samples / 2);
+    let release_count = fade_count.min(samples / 2);
+    (0..samples).map(|t| {
+        let time = t as f32 / 44_100 as f32;
+        let attack = if attack_count > 0 {
+            (t as f32 / attack_count as f32).min(1.0)
+        } else {
+            1.0
+        };
+        let rem = samples - 1 - t;
+        let release = if release_count > 0 {
+            (rem as f32 / release_count as f32).min(1.0)
+        } else {
+            1.0
+        };
+        let env = attack.min(release);
+        amp * (TAU * freq * time).sin() * env
+    }).collect()
+}
+
+pub fn generate_vec(events: &[Event], bpm: u8) -> Vec<f32> {
+    let mut result = Vec::new();
+    for e in events {
+        let n = generate_event(e, bpm);
+        result.extend(n);
+    }
+    result
+}
 
 // node represents midi label of the note
 // TODO: optimize
@@ -57,6 +109,39 @@ pub fn build_graph(root: u8, mode: Mode, min: u8, max: u8, alpha: f32) -> Graph<
     g
 }
 
+fn pick_duration(rng: &mut impl Rng) -> f32 {
+    if rng.random_bool(DURATION_PROB) {
+        1.0
+    } else {
+        0.5
+    }
+}
+
+fn pick_velocity(rng: &mut impl Rng) -> u8 {
+    if rng.random_bool(REST_PROB) {
+        0
+    } else {
+        rng.random_range(65..=110)
+    }
+}
+
+// takes melody graph and generate vector of events based on random parameters
+pub fn generate_seq(g: &Graph<u8>, start: usize, count: usize, rng: &mut impl Rng) -> Vec<Event> {
+    let mut res = Vec::with_capacity(count);
+    let mut curr = start;
+
+    for _ in 0..count {
+        let p = g.get(curr).data;
+        res.push(Event {
+            pitch: p,
+            duration: pick_duration(rng),
+            velocity: pick_velocity(rng),
+        });
+        curr = g.pick(curr, rng);
+    }
+    res
+}
+
 #[cfg(test)]
 mod tests {
     use rand::{SeedableRng, rngs::StdRng};
@@ -89,5 +174,28 @@ mod tests {
             println!("Alpha: {} Melody: {:?}", x, sequence);
             x += 0.5;
         }
+    }
+
+    #[test]
+    fn test_pick_sequence() {
+        let mut x = 0.5;
+        while x <= 2.5 {
+            let graph = build_graph(
+                60,
+                Mode::Major,
+                48,
+                84,
+                x,
+            );
+
+            let mut rng = StdRng::seed_from_u64(42);
+            let start = graph.find(|&n| n == 60).unwrap();
+            let seq = generate_seq(&graph, start, 32, &mut rng);
+            println!("Alpha: {}", x);
+            for e in &seq {
+                println!("pitch={}\tduration={}\tvelocity={}", e.pitch, e.duration, e.velocity);
+            }
+            x += 0.5;
+        };
     }
 }
