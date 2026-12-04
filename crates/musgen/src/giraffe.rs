@@ -58,6 +58,10 @@ impl<E> Graph<E> {
                                  .map(|e| e.to)
                                 .unwrap_or(current)
     }
+
+    pub fn find(&self, predicate: impl Fn(&E) -> bool) -> Option<usize> {
+        self.nodes.iter().position(|node| predicate(&node.data))
+    }
 }
 
 #[cfg(test)]
