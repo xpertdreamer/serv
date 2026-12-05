@@ -55,7 +55,12 @@ fn generate_event(event: &Event, bpm: u8) -> Vec<f32> {
             1.0
         };
         let env = attack.min(release);
-        (amp * (TAU * freq * time).tan() * env).abs()
+        let phase = TAU * freq * time;
+
+        let wave = 0.65 * phase.sin()
+            + 0.25 * (2.004 * phase).sin()
+            + 0.10 * (3.0 * phase).sin();
+        amp * wave * env
     }).collect()
 }
 
@@ -111,9 +116,9 @@ pub fn build_graph(root: u8, mode: Mode, min: u8, max: u8, alpha: f32) -> Graph<
 
 fn pick_duration(rng: &mut impl Rng) -> f32 {
     if rng.random_bool(DURATION_PROB) {
-        1.0
-    } else {
         0.5
+    } else {
+        1.0
     }
 }
 
