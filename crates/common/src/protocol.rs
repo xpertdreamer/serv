@@ -88,6 +88,9 @@ pub struct Message {
     pub mode: Mode,
     pub root: u8,
     pub bpm: u8,
+    pub alpha: f32,
+    pub seed: u64,
+    pub length: usize,
 }
 
 
@@ -106,7 +109,7 @@ impl Message {
     }
 
     pub fn build(&self) -> String {
-        format!("{}{}{}{}{}{}{}{}{}{}{}",
+        format!("{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
                 char::from(self.kind),
                 SEPARATOR,
                 char::from(self.mode),
@@ -115,17 +118,26 @@ impl Message {
                 SEPARATOR,
                 self.bpm,
                 SEPARATOR,
+                self.alpha,
+                SEPARATOR,
+                self.seed,
+                SEPARATOR,
+                self.length,
+                SEPARATOR,
                 self.body_len,
                 SEPARATOR,
                 self.body)
     }
 
     pub fn parse(raw: &str) -> Option<Self> {
-        let mut parts = raw.splitn(6, SEPARATOR);
+        let mut parts = raw.splitn(9, SEPARATOR);
         let kind = parse_single_char(parts.next()?)?;
         let mode = parse_single_char(parts.next()?)?;
         let root = parts.next()?.parse::<u8>().ok()?;
         let bpm = parts.next()?.parse::<u8>().ok()?;
+        let alpha = parts.next()?.parse::<f32>().ok()?;
+        let seed = parts.next()?.parse::<u64>().ok()?;
+        let length = parts.next()?.parse::<usize>().ok()?;
         let body_len = parts.next()?.parse::<usize>().ok()?;
         let body = parts.next()?;
         let expected = match kind {
@@ -138,7 +150,10 @@ impl Message {
             body: body.to_string(),
             mode,
             root,
-            bpm
+            bpm,
+            alpha,
+            seed,
+            length
         })
     }
 
@@ -162,13 +177,31 @@ impl Message {
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(0);
 
+        let alpha: f32 = iter
+            .next()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0.0);
+
+        let seed: u64 = iter
+            .next()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0);
+
+        let length: usize = iter
+            .next()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(10);
+
         Self {
             kind: RspKind::Text,
             body_len: body.len(),
             body: body,
             mode: Mode::try_from(mode).unwrap_or(Mode::Major),
             root: root,
-            bpm: bpm
+            bpm: bpm,
+            alpha: alpha,
+            seed: seed,
+            length: length,
         }
     }
 
@@ -186,7 +219,10 @@ impl Message {
             body: s,
             mode: Mode::Major,
             root: 0,
-            bpm: 0
+            bpm: 0,
+            alpha: 0f32,
+            seed: 0,
+            length: 0
         }
     }
 

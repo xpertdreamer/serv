@@ -29,7 +29,6 @@ impl ServerShell {
         Some(Self { stream: stream, commands: cmds, vcommands: vcmds })
     }
 
-    // TODO: accept arguments
     pub fn execute(&mut self, name: impl AsRef<str>, args: Vec<impl AsRef<str>>) {
         let target = name.as_ref();
 
@@ -37,7 +36,6 @@ impl ServerShell {
             Message::with_text((c.handler)(), Vec::<String>::new())
         } else if let Some(c) = self.vcommands.iter().find(|i| i.name == target) {
             let str_args: Vec<&str> = args.iter().map(|a| a.as_ref()).collect();
-            //
             Message::with_vec(&(c.handler)(&str_args))
         } else {
             // TODO: log

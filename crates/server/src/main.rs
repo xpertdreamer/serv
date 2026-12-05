@@ -4,7 +4,6 @@ use std::net::TcpListener;
 use std::io::{Error, ErrorKind};
 
 use std::net::SocketAddr;
-use std::time::SystemTime;
 use musgen::gmmg::{generate_seq, generate_vec};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
@@ -34,21 +33,21 @@ fn help_handler() -> String {
 fn wave_handler(args: &[&str]) -> Vec<f32> {
     eprintln!("DEBUG wave_handler args: {:?}", args);
     let mut args_iter = args.iter();
-    let (Some(&mode_str), Some(&root_str), Some(&bpm_str)) = (args_iter.next(), args_iter.next(), args_iter.next()) else {
+    let (Some(&mode_str), Some(&root_str), Some(&bpm_str), Some(&alpha_str),
+         Some(&seed_str), Some(&len_str))
+        = (args_iter.next(), args_iter.next(), args_iter.next(), args_iter.next(), args_iter.next(), args_iter.next()) else {
         return Vec::new();
     };
-    let (Ok(mode), Ok(root), Ok(bpm)) = (Mode::try_from(mode_str), root_str.parse::<u8>(), bpm_str.parse::<u8>()) else {
+    let (Ok(mode), Ok(root), Ok(bpm), Ok(alpha), Ok(seed), Ok(length))
+        = (Mode::try_from(mode_str), root_str.parse::<u8>(), bpm_str.parse::<u8>(),
+           alpha_str.parse::<f32>(), seed_str.parse::<u64>(), len_str.parse::<usize>()) else {
         return Vec::new();
     };
-    let seed: u64 = SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("Время пошло вспять")
-        .as_secs();
 
-    let g = musgen::gmmg::build_graph(root, mode, 48, 84, 1.5);
+    let g = musgen::gmmg::build_graph(root, mode, 48, 84, alpha);
     let mut rng = StdRng::seed_from_u64(seed);
     let start = g.find(|&n| n == root).unwrap();
-    let seq = generate_seq(&g, start, 10, &mut rng);
+    let seq = generate_seq(&g, start, length, &mut rng);
     generate_vec(&seq, bpm)
 }
 
@@ -86,6 +85,9 @@ fn main() -> std::io::Result<()> {
         args.push(format!("{:?}", request.mode));
         args.push(request.root.to_string());
         args.push(request.bpm.to_string());
+        args.push(request.alpha.to_string());
+        args.push(request.seed.to_string());
+        args.push(request.length.to_string());
         shell.execute(request.body, args);
     }
 
