@@ -55,7 +55,7 @@ fn generate_event(event: &Event, bpm: u8) -> Vec<f32> {
             1.0
         };
         let env = attack.min(release);
-        amp * (TAU * freq * time).sin() * env
+        (amp * (TAU * freq * time).tan() * env).abs()
     }).collect()
 }
 
