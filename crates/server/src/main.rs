@@ -4,7 +4,7 @@ use std::net::TcpListener;
 use std::io::{Error, ErrorKind};
 
 use std::net::SocketAddr;
-use musgen::gmmg::{generate_seq, generate_vec};
+use musgen::gmmg::{generate_rhythm, generate_seq, generate_vec};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use socket2::{Domain, Protocol, Socket, Type};
@@ -47,7 +47,8 @@ fn wave_handler(args: &[&str]) -> Vec<f32> {
     let g = musgen::gmmg::build_graph(root, mode, 48, 84, alpha);
     let mut rng = StdRng::seed_from_u64(seed);
     let start = g.find(|&n| n == root).unwrap();
-    let seq = generate_seq(&g, start, length, &mut rng);
+    let rhythm = generate_rhythm(length, &mut rng);
+    let seq = generate_seq(&g, start, rhythm, &mut rng);
     generate_vec(&seq, bpm)
 }
 

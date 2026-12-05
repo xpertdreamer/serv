@@ -21,6 +21,9 @@ const MAJOR: [i32; 7] = scale(5);
 const MINOR: [i32; 7] = scale(2);
 const DURATION_PROB: f64 = 0.7;
 const REST_PROB: f64 = 0.112;
+const VARIATION_PROB: f64 = 0.15;
+const MERGE_PROB: f64 = 0.2;
+const SPLIT_PROB: f64 = 0.3;
 
 pub fn to_freq(pitch: u8) -> f32 {
     440.0 * 2.0f32.powf((pitch as f32 - 69.0) / 12.0)
@@ -139,21 +142,92 @@ fn pick_velocity(rng: &mut impl Rng) -> u8 {
     }
 }
 
-// takes melody graph and generate vector of events based on random parameters
-pub fn generate_seq(g: &Graph<u8>, start: usize, count: usize, rng: &mut impl Rng) -> Vec<Event> {
-    let mut res = Vec::with_capacity(count);
-    let mut curr = start;
-
-    for _ in 0..count {
-        let p = g.get(curr).data;
-        res.push(Event {
-            pitch: p,
-            duration: pick_duration(rng),
+fn generate_bar(rng: &mut impl Rng) -> Vec<Event> {
+    let mut result = Vec::new();
+    let mut rem = 4f32;
+    while rem > 0f32 {
+        let duration = pick_duration(rng).min(rem);
+        result.push(Event {
+            pitch: 0,
+            duration,
             velocity: pick_velocity(rng),
         });
+        rem -= duration;
+    }
+    result
+}
+
+fn vary(bar: &[Event], rng: &mut impl Rng) -> Vec<Event> {
+    let mut result = bar.to_vec();
+    let mut i = 0;
+    while i < bar.len() {
+        let event = &bar[i];
+        if i + 1 < bar.len()
+            && event.duration == 0.5
+            && bar[i + 1].duration == 0.5
+            && rng.random_bool(MERGE_PROB) {
+                let mut merged = event.clone();
+                merged.duration = 1.0;
+                merged.velocity = pick_velocity(rng);
+                result.push(merged);
+                i += 2;
+                continue;
+            }
+
+        if event.duration == 1f32 && rng.random_bool(SPLIT_PROB) {
+            let mut first = event.clone();
+            let mut second = event.clone();
+            first.duration = event.duration / 2f32;
+            second.duration = first.duration;
+            second.velocity = pick_velocity(rng);
+            result.push(first);
+            result.push(second);
+            i += 1;
+            continue;
+        }
+
+        let mut modif = event.clone();
+        if rng.random_bool(VARIATION_PROB) {
+            modif.velocity = pick_velocity(rng);
+        }
+        result.push(modif);
+        i += 1;
+    }
+    result
+}
+
+// takes melody graph and generate vector of events based on random parameters
+pub fn generate_seq(g: &Graph<u8>, start: usize, mut events: Vec<Event>, rng: &mut impl Rng) -> Vec<Event> {
+    let mut curr = start;
+
+    for e in &mut events {
+        if e.velocity == 0 {
+            continue;
+        }
+        e.pitch = g.get(curr).data;
         curr = g.pick(curr, rng);
     }
-    res
+    events
+}
+
+pub fn generate_rhythm(total: usize, rng: &mut impl Rng) -> Vec<Event>{
+    if total == 0 {
+        return Vec::new();
+    }
+    let first = generate_bar(rng);
+    let mut prev = first.clone();
+    let mut result = Vec::with_capacity(total * 8);
+    result.extend(first.clone());
+    for i in 1..total {
+        let next = if i % 4 == 3 {
+            vary(&first, rng)
+        } else {
+            vary(&prev, rng)
+        };
+        result.extend(next.clone());
+        prev = next;
+    }
+    result
 }
 
 #[cfg(test)]
@@ -188,28 +262,5 @@ mod tests {
             println!("Alpha: {} Melody: {:?}", x, sequence);
             x += 0.5;
         }
-    }
-
-    #[test]
-    fn test_pick_sequence() {
-        let mut x = 0.5;
-        while x <= 2.5 {
-            let graph = build_graph(
-                60,
-                Mode::Major,
-                48,
-                84,
-                x,
-            );
-
-            let mut rng = StdRng::seed_from_u64(42);
-            let start = graph.find(|&n| n == 60).unwrap();
-            let seq = generate_seq(&graph, start, 32, &mut rng);
-            println!("Alpha: {}", x);
-            for e in &seq {
-                println!("pitch={}\tduration={}\tvelocity={}", e.pitch, e.duration, e.velocity);
-            }
-            x += 0.5;
-        };
     }
 }
