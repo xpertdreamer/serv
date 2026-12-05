@@ -32,8 +32,8 @@ class App(QMainWindow):
         self.send.clicked.connect(self.on_send)
         self.play.clicked.connect(self.on_play)
 
-    def exchange(self, cmd, mode, root, bpm):
-        print("EXCHANGE START", cmd, mode, root, flush=True)
+    def exchange(self, cmd, mode, root, bpm, alpha, seed, length):
+        print("EXCHANGE START", cmd, mode, root, bpm, alpha, seed, length, flush=True)
 
         if self.sock is None:
             self.sock = socket.create_connection((HOST, PORT), timeout=10)
@@ -41,7 +41,7 @@ class App(QMainWindow):
             print("CONNECTED", flush=True)
 
         body = cmd.encode()
-        req = f"T|{mode}|{root}|{bpm}|{len(body)}|".encode() + body
+        req = f"T|{mode}|{root}|{bpm}|{alpha}|{seed}|{length}|{len(body)}|".encode() + body
         self.sock.sendall(len(req).to_bytes(4, "big") + req)
         print("SENT", len(req), flush=True)
 
@@ -53,11 +53,11 @@ class App(QMainWindow):
         raw = self.stream.read(size).decode()
         print("RAW", repr(raw), flush=True)
 
-        parts = raw.split("|", 5)
-        if len(parts) != 6:
+        parts = raw.split("|", 8)
+        if len(parts) != 9:
             raise ValueError(f"Malformed response: {raw[:100]!r}")
 
-        kind, _, _, _, count, body = parts
+        kind, _, _, _, _, _, _, count, body = parts
         if kind == "T":
             return {"type": "text", "text": body}
 
@@ -69,12 +69,16 @@ class App(QMainWindow):
         self.play.setEnabled(False)
         self.log.setPlainText("Waiting")
 
+        command = self.command.currentText()
         mode = {"Major": "J", "Minor": "N"}.get(self.mode.currentText(), "J")
         root  = self.root.value()
         bpm = self.bpm.value()
+        alpha = self.alpha.value()
+        seed = self.seed.value()
+        length = self.length.value()
 
         try:
-            data = self.exchange(self.command.text(), mode, root, bpm)
+            data = self.exchange(command, mode, root, bpm, alpha, seed, length)
             self.got.emit(data)
         except Exception as e:
             traceback.print_exc()
