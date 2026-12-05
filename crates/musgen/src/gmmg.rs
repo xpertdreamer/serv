@@ -1,4 +1,4 @@
-use std::f32::consts::TAU;
+use std::f32::consts::PI;
 
 use crate::giraffe::Graph;
 use common::protocol::Mode;
@@ -32,7 +32,6 @@ fn generate_event(event: &Event, bpm: u8) -> Vec<f32> {
     let samples = (duration * 44_100 as f32) as usize;
 
     if event.velocity == 0 {
-        let samples = (event.duration * 44_100.0) as usize;
         return vec![0.0; samples];
     }
 
@@ -54,13 +53,23 @@ fn generate_event(event: &Event, bpm: u8) -> Vec<f32> {
         } else {
             1.0
         };
-        let env = attack.min(release);
-        let phase = TAU * freq * time;
+        // more natural sound
+        // reference: https://dsp.stackexchange.com/questions/46598/mathematical-equation-for-the-sound-wave-that-a-piano-makes
+        let w = 2.0 * PI * freq * time;
+        let decay = (-0.0004 * w).exp();
 
-        let wave = 0.65 * phase.sin()
-            + 0.25 * (2.004 * phase).sin()
-            + 0.10 * (3.0 * phase).sin();
-        amp * wave * env
+        let mut y = w.sin() * decay
+            + (2.0 * w).sin() * decay / 2.0
+            + (3.0 * w).sin() * decay / 4.0
+            + (4.0 * w).sin() * decay / 8.0
+            + (5.0 * w).sin() * decay / 16.0
+            + (6.0 * w).sin() * decay / 32.0;
+
+        y += y * y * y;
+
+        let env = attack.min(release);
+        amp * (y * 0.22) * env
+
     }).collect()
 }
 
